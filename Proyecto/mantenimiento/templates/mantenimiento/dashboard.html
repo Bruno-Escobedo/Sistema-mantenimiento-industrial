@@ -1,0 +1,27 @@
+{% extends 'mantenimiento/base.html' %}
+{% block title %}Panel principal | CMMS{% endblock %}
+{% block topbar_title %}Panel principal{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2 class="page-title">Resumen de mantenimiento</h2><p class="page-description">Estado actual de la operación. Selecciona un módulo del menú lateral para consultar o gestionar sus registros.</p></div><span class="soft-pill"><i class="bi bi-person-badge"></i>{{ rol }}</span></div>
+{% if rol == 'Invitado' %}
+<section class="surface-card"><div class="card-body-meraki"><h3 class="card-title-meraki">Bienvenido, {{ request.user.username }}</h3><p class="mt-2 mb-0">Tu perfil de invitado no tiene acceso a los registros de mantenimiento, inventario ni reportes.</p></div></section>
+{% else %}
+<div class="metric-grid">
+    <a class="metric-card metric-link" href="{% url 'ordenes' %}"><div class="metric-label">Órdenes visibles</div><div class="metric-value">{{ resumen.ordenes }}</div><div class="metric-foot">Consultar órdenes <i class="bi bi-arrow-right"></i></div></a>
+    <a class="metric-card metric-link" href="{% url 'equipos' %}"><div class="metric-label">Equipos</div><div class="metric-value">{{ resumen.equipos }}</div><div class="metric-foot">Consultar equipos <i class="bi bi-arrow-right"></i></div></a>
+    <a class="metric-card metric-link" href="{% url 'inventario' %}"><div class="metric-label">Tipos de repuesto</div><div class="metric-value">{{ resumen.repuestos }}</div><div class="metric-foot">Consultar inventario <i class="bi bi-arrow-right"></i></div></a>
+    <a class="metric-card metric-link" href="{% url 'ordenes' %}"><div class="metric-label">Órdenes asignadas</div><div class="metric-value">{{ resumen.asignadas }}</div><div class="metric-foot">Pendientes de cierre <i class="bi bi-arrow-right"></i></div></a>
+</div>
+<div class="grid-2 mb-4">
+    <section class="surface-card"><div class="card-header-meraki"><div><h3 class="card-title-meraki">Estado de las órdenes</h3><p class="card-subtitle-meraki">Según los registros visibles para tu cuenta.</p></div><a href="{% url 'ordenes' %}" class="btn btn-sm btn-meraki-outline">Ver órdenes</a></div>
+    <div class="card-body-meraki overview-status">
+    {% for estado, cantidad, clase, porcentaje in resumen.estados_orden %}<div><div class="d-flex justify-content-between mb-1"><span><span class="status-dot {{ clase }}"></span>{{ estado }}</span><strong>{{ cantidad }}</strong></div><div class="overview-track"><span class="{{ clase }}" style="width: {{ porcentaje }}%"></span></div></div>{% endfor %}
+    </div></section>
+    <section class="surface-card"><div class="card-header-meraki"><div><h3 class="card-title-meraki">Estado de los equipos</h3><p class="card-subtitle-meraki">Disponibilidad de activos registrada en planta.</p></div><a href="{% url 'equipos' %}" class="btn btn-sm btn-meraki-outline">Ver equipos</a></div>
+    <div class="card-body-meraki overview-status">
+    {% for estado, cantidad, clase, porcentaje in resumen.estados_equipo %}<div><div class="d-flex justify-content-between mb-1"><span><span class="status-dot {{ clase }}"></span>{{ estado }}</span><strong>{{ cantidad }}</strong></div><div class="overview-track"><span class="{{ clase }}" style="width: {{ porcentaje }}%"></span></div></div>{% endfor %}
+    </div></section>
+</div>
+<section class="surface-card"><div class="card-header-meraki"><h3 class="card-title-meraki">Resumen de inventario</h3><a href="{% url 'inventario' %}" class="btn btn-sm btn-meraki-outline">Ver repuestos</a></div><div class="card-body-meraki"><div class="d-flex flex-wrap gap-4"><div><div class="metric-label">Referencias con existencia</div><div class="metric-value">{{ resumen.con_stock }}</div></div><div><div class="metric-label">Referencias sin stock</div><div class="metric-value">{{ resumen.sin_stock }}</div></div>{% if rol == 'Administrador' or rol == 'Supervisor' %}<div><div class="metric-label">Técnicos activos</div><div class="metric-value">{{ resumen.tecnicos }}</div></div>{% endif %}</div></div></section>
+{% endif %}
+{% endblock %}

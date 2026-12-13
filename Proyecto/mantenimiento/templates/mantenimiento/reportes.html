@@ -1,0 +1,173 @@
+{% extends 'mantenimiento/base.html' %}
+{% block title %}Reportes y auditoría{% endblock %}
+{% block topbar_title %}Reportes y auditoría{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h2 class="page-title">Análisis operativo y trazabilidad</h2>
+        <p class="page-description">Consulta indicadores ejecutivos, cierres por periodo, historial de equipos y auditorías generadas automáticamente por SQL Server.</p>
+    </div>
+    <form method="get" class="d-flex gap-2 align-items-end">
+        <div>
+            <label class="form-label mb-1">Año de cierres</label>
+            <input type="number" name="anio" class="form-control" value="{{ anio }}" min="1900" max="9998">
+        </div>
+        <button class="btn btn-meraki-primary" type="submit"><i class="bi bi-search me-1"></i>Consultar</button>
+    </form>
+</div>
+
+<div class="metric-grid">
+    <div class="metric-card">
+        <div class="metric-label">Fallas por área</div>
+        <div class="metric-value">{{ rows_gb|length }}</div>
+        <div class="metric-foot">Filas provenientes de ReporteFallasPorArea</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-label">Áreas con cierres</div>
+        <div class="metric-value">{{ rows_pivot|length }}</div>
+        <div class="metric-foot">Filas del reporte pivote {{ anio }}</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-label">Historial de equipos</div>
+        <div class="metric-value">{{ rows_case|length }}</div>
+        <div class="metric-foot">Órdenes consolidadas en historial</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-label">Errores recientes</div>
+        <div class="metric-value">{{ rows_err|length }}</div>
+        <div class="metric-foot">Bitácora técnica registrada</div>
+    </div>
+</div>
+
+<div class="grid-2 mb-4">
+    <section class="surface-card">
+        <div class="card-header-meraki">
+            <div>
+                <h3 class="card-title-meraki">Fallas por área y equipo</h3>
+                <p class="card-subtitle-meraki">Resultado del procedimiento ReporteFallasPorArea.</p>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>{% for c in cols_gb %}<th>{{ c }}</th>{% endfor %}</tr>
+                </thead>
+                <tbody>
+                    {% for fila in rows_gb %}
+                    <tr>{% for valor in fila %}<td>{{ valor|default_if_none:'—' }}</td>{% endfor %}</tr>
+                    {% empty %}
+                    <tr><td colspan="{{ cols_gb|length }}" class="empty-state">Sin datos disponibles.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="surface-card">
+        <div class="card-header-meraki">
+            <div>
+                <h3 class="card-title-meraki">Cierres por área y mes</h3>
+                <p class="card-subtitle-meraki">Resultado del procedimiento pivote para {{ anio }}.</p>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>{% for c in cols_pivot %}<th>{{ c }}</th>{% endfor %}</tr>
+                </thead>
+                <tbody>
+                    {% for fila in rows_pivot %}
+                    <tr>{% for valor in fila %}<td>{{ valor|default_if_none:'—' }}</td>{% endfor %}</tr>
+                    {% empty %}
+                    <tr><td colspan="{{ cols_pivot|length }}" class="empty-state">Sin registros para el año seleccionado.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<section class="surface-card mb-4">
+    <div class="card-header-meraki">
+        <div>
+            <h3 class="card-title-meraki">Historial de equipos y prioridad</h3>
+            <p class="card-subtitle-meraki">Vista consolidada del historial de órdenes y nivel de prioridad.</p>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table align-middle mb-0">
+            <thead><tr>{% for c in cols_case %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+            <tbody>
+                {% for fila in rows_case %}
+                <tr>{% for valor in fila %}<td>{{ valor|default_if_none:'—' }}</td>{% endfor %}</tr>
+                {% empty %}
+                <tr><td colspan="{{ cols_case|length }}" class="empty-state">No hay historial disponible.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="surface-card mb-4">
+    <div class="card-header-meraki">
+        <div>
+            <h3 class="card-title-meraki">Registro de errores y validaciones</h3>
+            <p class="card-subtitle-meraki">Últimas incidencias registradas en la bitácora.</p>
+        </div>
+        <span class="soft-pill"><i class="bi bi-exclamation-triangle"></i>{{ rows_err|length }} incidencias</span>
+    </div>
+    <div class="table-wrap">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Módulo</th>
+                    <th>Estado</th>
+                    <th>Descripción</th>
+                    <th>Usuario</th>
+                    <th>Fecha</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows_err %}
+                <tr>
+                    <td>{{ r.id }}</td>
+                    <td class="mono-code">{{ r.procedimiento }}</td>
+                    <td><span class="status-pill {% if 'Sin Stock' in r.etiqueta or 'Aviso' in r.etiqueta %}status-error{% else %}status-abierta{% endif %}">{{ r.etiqueta }}</span></td>
+                    <td>{{ r.detalle }}</td>
+                    <td>{{ r.usuario }}</td>
+                    <td>{{ r.fecha|date:'d/m/Y H:i' }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="empty-state">Sin incidencias registradas.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% for titulo, columnas, filas in auditorias %}
+<section class="surface-card mb-4">
+    <div class="card-header-meraki">
+        <div>
+            <h3 class="card-title-meraki">Auditoría de {{ titulo }}</h3>
+            <p class="card-subtitle-meraki">Últimos 20 movimientos automáticos.</p>
+        </div>
+        <span class="soft-pill"><i class="bi bi-clock-history"></i>{{ filas|length }} registros</span>
+    </div>
+    <div class="table-wrap">
+        <table class="table align-middle mb-0">
+            <thead><tr>{% for c in columnas %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+            <tbody>
+                {% for fila in filas %}
+                <tr>{% for valor in fila %}<td>{{ valor|default_if_none:'—' }}</td>{% endfor %}</tr>
+                {% empty %}
+                <tr><td colspan="{{ columnas|length }}" class="empty-state">Sin movimientos.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endfor %}
+{% endblock %}

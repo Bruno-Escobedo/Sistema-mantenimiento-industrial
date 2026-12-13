@@ -1,0 +1,46 @@
+{% extends 'mantenimiento/base.html' %}
+{% block title %}Equipos | CMMS{% endblock %}
+{% block topbar_title %}Equipos{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2 class="page-title">Equipos</h2><p class="page-description">Consulta el estado operativo de los activos de planta.</p></div>{% if rol == "Administrador" %}<a href="{% url 'administracion' %}?seccion=equipos" class="btn btn-meraki-primary"><i class="bi bi-gear me-1"></i> Gestionar equipos</a>{% endif %}</div>
+{% if rol == 'Invitado' %}<div class="alert alert-info">Tu perfil de invitado no tiene acceso a los datos de este módulo.</div>{% else %}
+<section class="surface-card">
+        <div class="card-header-meraki">
+            <div>
+                <h3 class="card-title-meraki">Estado de equipos</h3>
+                <p class="card-subtitle-meraki">Inventario operativo de activos en planta.</p>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Área</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for equipo in equipos %}
+                    <tr>
+                        <td class="fw-semibold">{{ equipo.codigo }}</td>
+                        <td>{{ equipo.id_area.nombre }}</td>
+                        <td>
+                            {% if equipo.estado == 'Operativo' %}
+                                <span class="status-pill status-operativo">{{ equipo.estado }}</span>
+                            {% elif equipo.estado == 'En Mantenimiento' %}
+                                <span class="status-pill status-mantenimiento">{{ equipo.estado }}</span>
+                            {% else %}
+                                <span class="status-pill status-fuera">{{ equipo.estado }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3" class="empty-state">Sin equipos visibles.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endif %}
+{% endblock %}

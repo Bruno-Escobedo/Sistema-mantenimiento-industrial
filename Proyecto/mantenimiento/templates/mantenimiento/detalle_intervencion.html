@@ -1,0 +1,63 @@
+{% extends 'mantenimiento/base.html' %}
+{% block title %}Intervención | Folio {{ orden.folio }}{% endblock %}
+{% block topbar_title %}Detalle de intervención{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h2 class="page-title">Intervención del folio {{ orden.folio }}</h2>
+        <p class="page-description">Consulta la evidencia técnica almacenada, el diagnóstico cifrado y el resultado del descifrado controlado por rol.</p>
+    </div>
+    <div>
+        <a href="{% url 'ordenes' %}" class="btn btn-meraki-outline"><i class="bi bi-arrow-left me-1"></i>Volver a órdenes</a>
+    </div>
+</div>
+
+<section class="surface-card mb-4">
+    <div class="card-header-meraki">
+        <div>
+            <h3 class="card-title-meraki">Resumen de la orden</h3>
+            <p class="card-subtitle-meraki">Equipo {{ orden.id_equipo.codigo }} · Área {{ orden.id_equipo.id_area.nombre }}</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <span class="soft-pill"><i class="bi bi-hash"></i>ID {{ orden.id_orden }}</span>
+            {% if orden.estado == 'Cerrada' %}
+                <span class="status-pill status-cerrada">{{ orden.estado }}</span>
+            {% elif orden.estado == 'Asignada' %}
+                <span class="status-pill status-asignada">{{ orden.estado }}</span>
+            {% else %}
+                <span class="status-pill status-abierta">{{ orden.estado }}</span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card-body-meraki">
+        {% if intervencion %}
+            {% if intervencion.DiagnosticoLegible %}
+            <div class="alert alert-success border-0 mb-4">
+                <strong>Descifrado autorizado.</strong> El rol <strong>{{ rol }}</strong> tiene permiso para visualizar la información legible de la intervención.
+            </div>
+            {% else %}
+            <div class="alert alert-danger border-0 mb-4">
+                <strong>Acceso restringido.</strong> El rol <strong>{{ rol }}</strong> no tiene autorización para visualizar el descifrado legible y SQL Server responde con campos nulos.
+            </div>
+            {% endif %}
+
+            <div class="table-wrap">
+                <table class="table align-middle mb-0">
+                    <tbody>
+                        <tr><th style="width: 30%;">IdIntervención</th><td>{{ intervencion.IdIntervencion }}</td></tr>
+                        <tr><th>Fecha de cierre</th><td>{{ intervencion.Fecha }}</td></tr>
+                        <tr><th>Diagnóstico cifrado</th><td><code class="mono-code">{{ intervencion.DiagnosticoCifrado }}</code></td></tr>
+                        <tr><th>Diagnóstico legible</th><td>{{ intervencion.DiagnosticoLegible|default:'NULL (Sin permiso de descifrado)' }}</td></tr>
+                        <tr><th>Nota técnica legible</th><td>{{ intervencion.NotaTecnicaLegible|default:'NULL (Sin permiso de descifrado)' }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="alert alert-warning border-0 mb-0">
+                Esta orden todavía no cuenta con una intervención cerrada registrada en la base de datos.
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

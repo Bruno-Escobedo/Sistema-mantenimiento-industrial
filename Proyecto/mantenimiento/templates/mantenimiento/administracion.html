@@ -1,0 +1,701 @@
+{% extends 'mantenimiento/base.html' %}
+
+{% block title %}Administración | CMMS{% endblock %}
+{% block topbar_title %}Administración{% endblock %}
+
+{% block content %}
+
+<!-- ENCABEZADO -->
+
+<div class="page-head">
+    <div>
+        <h2 class="page-title">
+            Administración del sistema
+        </h2>
+
+        <p class="page-description">
+            Gestiona cuentas, roles y catálogos desde el mismo panel de mantenimiento.
+        </p>
+    </div>
+
+    <span class="soft-pill">
+        <i class="bi bi-shield-check"></i>
+        Acceso administrativo
+    </span>
+</div>
+
+
+<!-- MENÚ ADMINISTRATIVO -->
+
+<nav class="admin-tabs"
+     aria-label="Secciones administrativas">
+
+    <a href="?seccion=usuarios"
+       {% if seccion == 'usuarios' %}
+       class="active"
+       aria-current="page"
+       {% endif %}>
+
+        <i class="bi bi-people me-1"></i>
+        Usuarios y roles
+
+    </a>
+
+    {% for clave, titulo in catalogos %}
+
+    <a href="?seccion={{ clave }}"
+       {% if seccion == clave %}
+       class="active"
+       aria-current="page"
+       {% endif %}>
+
+        {{ titulo }}
+
+    </a>
+
+    {% endfor %}
+
+</nav>
+
+
+<div class="admin-layout">
+
+    <!-- TABLA PRINCIPAL -->
+
+    <section class="surface-card">
+
+        <div class="card-header-meraki">
+
+            <div>
+
+                <h3 class="card-title-meraki">
+
+                    {% if seccion == 'usuarios' %}
+
+                        Cuentas del sistema
+
+                    {% else %}
+
+                        Catálogo de
+
+                        {% for clave, titulo in catalogos %}
+
+                            {% if seccion == clave %}
+
+                                {{ titulo|lower }}
+
+                            {% endif %}
+
+                        {% endfor %}
+
+                    {% endif %}
+
+                </h3>
+
+                <p class="card-subtitle-meraki">
+                    {{ filas|length }} registros disponibles
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="table-wrap">
+
+            <table class="table align-middle">
+
+                {% if seccion == 'usuarios' %}
+
+
+                <!-- ENCABEZADOS DE USUARIOS -->
+
+                <thead>
+
+                    <tr>
+                        <th>Nombre / acceso</th>
+                        <th>Correo</th>
+                        <th>Rol</th>
+                        <th>Estado</th>
+                        <th>Acción</th>
+                    </tr>
+
+                </thead>
+
+
+                <!-- REGISTROS DE USUARIOS -->
+
+                <tbody>
+
+                    {% for fila in filas %}
+
+                    <tr>
+
+                        <td>
+
+                            <strong>
+                                {{ fila.nombre|default:fila.usuario }}
+                            </strong>
+
+                            {% if fila.nombre %}
+
+                            <div class="small text-secondary">
+                                {{ fila.usuario }}
+                            </div>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <td>
+                            {{ fila.correo|default:'—' }}
+                        </td>
+
+
+                        <td>
+
+                            {{ fila.rol }}
+
+                            {% if fila.superusuario %}
+
+                            <div class="small text-secondary">
+                                Superusuario
+                            </div>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <td>
+
+                            <span class="status-pill {% if fila.activo %}status-activo{% else %}status-fuera{% endif %}">
+
+                                {% if fila.activo %}
+
+                                    Activo
+
+                                {% else %}
+
+                                    Inactivo
+
+                                {% endif %}
+
+                            </span>
+
+                        </td>
+
+
+                        <td>
+
+                            {% if fila.editable %}
+
+                            <a class="btn btn-sm btn-meraki-outline"
+                               href="?seccion=usuarios&editar={{ fila.pk }}">
+
+                                Gestionar
+
+                            </a>
+
+                            {% else %}
+
+                            <span class="small text-secondary">
+
+                                Protegido
+
+                            </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+
+                        <td colspan="5"
+                            class="empty-state">
+
+                            No hay usuarios.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+
+                {% else %}
+
+
+                <!-- ENCABEZADOS DE CATÁLOGOS -->
+
+                <thead>
+
+                    <tr>
+
+                        {% for columna in columnas %}
+
+                        <th>{{ columna }}</th>
+
+                        {% endfor %}
+
+                        <th>Acción</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <!-- REGISTROS DE CATÁLOGOS -->
+
+                <tbody>
+
+                    {% for fila in filas %}
+
+                    <tr>
+
+                        {% for valor in fila.valores %}
+
+                        <td>
+                            {{ valor }}
+                        </td>
+
+                        {% endfor %}
+
+                        <td>
+
+                            <a class="btn btn-sm btn-meraki-outline"
+                               href="?seccion={{ seccion }}&editar={{ fila.pk }}">
+
+                                Gestionar
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+
+                        <td colspan="{{ columnas|length|add:1 }}"
+                            class="empty-state">
+
+                            No hay registros.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+                {% endif %}
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- FORMULARIOS ADMINISTRATIVOS -->
+
+    <div>
+
+        {% if seccion == 'usuarios' %}
+
+
+        <!-- GESTIONAR USUARIO EXISTENTE -->
+
+        {% if edicion %}
+
+        <section class="surface-card mb-3">
+
+            <div class="card-header-meraki">
+
+                <h3 class="card-title-meraki">
+
+                    Gestionar {{ edicion.username }}
+
+                </h3>
+
+                <a href="?seccion=usuarios"
+                   class="btn btn-sm btn-meraki-outline">
+
+                    Cerrar
+
+                </a>
+
+            </div>
+
+
+            <div class="card-body-meraki">
+
+
+                <!-- MODIFICAR ROL -->
+
+                <form method="post"
+                      action="?seccion=usuarios&editar={{ edicion.pk }}">
+
+                    {% csrf_token %}
+
+                    <input type="hidden"
+                           name="accion"
+                           value="rol">
+
+                    <input type="hidden"
+                           name="usuario_id"
+                           value="{{ edicion.pk }}">
+
+                    {% include 'mantenimiento/_campos_admin.html' with formulario=rol_form %}
+
+                    <button class="btn btn-meraki-primary"
+                            type="submit">
+
+                        Guardar rol
+
+                    </button>
+
+                </form>
+
+
+                <hr>
+
+
+                <!-- ACTIVAR O DESACTIVAR CUENTA -->
+
+                <form method="post"
+                      action="?seccion=usuarios&editar={{ edicion.pk }}">
+
+                    {% csrf_token %}
+
+                    <input type="hidden"
+                           name="accion"
+                           value="estado">
+
+                    <input type="hidden"
+                           name="usuario_id"
+                           value="{{ edicion.pk }}">
+
+                    <button type="submit"
+                            class="btn btn-meraki-outline">
+
+                        {% if edicion.is_active %}
+
+                            Desactivar cuenta
+
+                        {% else %}
+
+                            Activar cuenta
+
+                        {% endif %}
+
+                    </button>
+
+                </form>
+
+
+                <hr>
+
+
+                <!-- RESTABLECER CONTRASEÑA -->
+
+                <h4 class="card-title-meraki mb-3">
+
+                    Restablecer contraseña
+
+                </h4>
+
+                <form method="post"
+                      action="?seccion=usuarios&editar={{ edicion.pk }}"
+                      autocomplete="off">
+
+                    {% csrf_token %}
+
+                    <input type="hidden"
+                           name="accion"
+                           value="clave">
+
+                    <input type="hidden"
+                           name="usuario_id"
+                           value="{{ edicion.pk }}">
+
+                    {% include 'mantenimiento/_campos_admin.html' with formulario=clave_form %}
+
+                    <button class="btn btn-meraki-dark"
+                            type="submit">
+
+                        Cambiar contraseña
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </section>
+
+        {% endif %}
+
+
+        <!-- CREAR NUEVO USUARIO -->
+
+        <section class="surface-card">
+
+            <div class="card-header-meraki">
+
+                <div>
+
+                    <h3 class="card-title-meraki">
+
+                        Nuevo usuario
+
+                    </h3>
+
+                    <p class="card-subtitle-meraki">
+
+                        Alta de cuenta con rol y contraseña protegida.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="card-body-meraki">
+
+                <form method="post"
+                      action="?seccion=usuarios"
+                      autocomplete="off">
+
+                    {% csrf_token %}
+
+                    <input type="hidden"
+                           name="accion"
+                           value="crear_usuario">
+
+                    {% include 'mantenimiento/_campos_admin.html' with formulario=cuenta_form %}
+
+
+                    <!-- INFORMACIÓN DE USUARIO AUTOMÁTICO -->
+
+                    <div class="alert alert-info mt-3">
+
+                        <i class="bi bi-info-circle me-1"></i>
+
+                        El nombre de acceso se genera con el nombre
+                        y los apellidos, sin numeración automática.
+
+                        Si coinciden todos, se intentará usar el
+                        correo como acceso.
+
+                        El ID de técnico también es automático.
+
+                    </div>
+
+
+                    <button class="btn btn-meraki-primary w-100"
+                            type="submit">
+
+                        <i class="bi bi-person-plus me-1"></i>
+
+                        Crear usuario
+
+                    </button>
+
+                </form>
+
+
+                <p class="admin-note mt-3 mb-0">
+
+                    El ID de un técnico nuevo se asigna
+                    automáticamente.
+
+                    La cuenta y el registro del catálogo
+                    se guardan juntos.
+
+                    Solo el superusuario puede crear
+                    administradores adicionales.
+
+                </p>
+
+            </div>
+
+        </section>
+
+
+        {% else %}
+
+
+        <!-- EDITAR REGISTRO DE CATÁLOGO -->
+
+        {% if edicion %}
+
+        <section class="surface-card mb-3">
+
+            <div class="card-header-meraki">
+
+                <h3 class="card-title-meraki">
+
+                    Editar registro #{{ edicion.pk }}
+
+                </h3>
+
+                <a href="?seccion={{ seccion }}"
+                   class="btn btn-sm btn-meraki-outline">
+
+                    Cerrar
+
+                </a>
+
+            </div>
+
+
+            <div class="card-body-meraki">
+
+                <form method="post"
+                      action="?seccion={{ seccion }}&editar={{ edicion.pk }}">
+
+                    {% csrf_token %}
+
+                    <input type="hidden"
+                           name="accion"
+                           value="editar_catalogo">
+
+                    <input type="hidden"
+                           name="registro_id"
+                           value="{{ edicion.pk }}">
+
+                    {% include 'mantenimiento/_campos_admin.html' with formulario=editar_form %}
+
+                    <button class="btn btn-meraki-primary"
+                            type="submit">
+
+                        Guardar cambios
+
+                    </button>
+
+                </form>
+
+
+                <!-- REABASTECIMIENTO DE INVENTARIO -->
+
+                {% if inventario_form %}
+
+                <hr>
+
+                <h4 class="card-title-meraki mb-3">
+
+                    Reabastecer inventario
+
+                </h4>
+
+                <p class="admin-note">
+
+                    Existencia actual: {{ edicion.existencia }}
+
+                </p>
+
+                <form method="post"
+                      action="?seccion=repuestos&editar={{ edicion.pk }}">
+
+                    {% csrf_token %}
+
+                    <input type="hidden"
+                           name="accion"
+                           value="reabastecer">
+
+                    <input type="hidden"
+                           name="registro_id"
+                           value="{{ edicion.pk }}">
+
+                    {% include 'mantenimiento/_campos_admin.html' with formulario=inventario_form %}
+
+                    <button class="btn btn-meraki-primary"
+                            type="submit">
+
+                        Agregar unidades
+
+                    </button>
+
+                </form>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+        {% endif %}
+
+
+        <!-- CREAR NUEVO REGISTRO DE CATÁLOGO -->
+
+        <section class="surface-card">
+
+            <div class="card-header-meraki">
+
+                <h3 class="card-title-meraki">
+
+                    Nuevo registro
+
+                </h3>
+
+            </div>
+
+
+            <div class="card-body-meraki">
+
+                <form method="post"
+                      action="?seccion={{ seccion }}">
+
+                    {% csrf_token %}
+
+                    <input type="hidden"
+                           name="accion"
+                           value="crear_catalogo">
+
+                    {% include 'mantenimiento/_campos_admin.html' with formulario=catalogo_form %}
+
+                    <button class="btn btn-meraki-primary w-100"
+                            type="submit">
+
+                        Agregar registro
+
+                    </button>
+
+                </form>
+
+
+                <p class="admin-note mt-3 mb-0">
+
+                    El ID se asigna automáticamente.
+
+                    Los identificadores existentes se conservan.
+
+                    No se eliminan registros históricos
+                    desde este módulo.
+
+                </p>
+
+            </div>
+
+        </section>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

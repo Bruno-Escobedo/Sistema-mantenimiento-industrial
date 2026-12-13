@@ -1,0 +1,65 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CMMS | Planta Industrial{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'mantenimiento/css/meraki_theme.css' %}?v=5">
+    <script src="{% static 'mantenimiento/js/meraki.js' %}?v=5" defer></script>
+</head>
+<body data-page="{{ request.resolver_match.url_name }}">
+<header class="topbar">
+    <a href="{% url 'dashboard' %}" class="topbar-brand"><i class="bi bi-hdd-network"></i> Industrial <strong>CMMS</strong></a>
+    <div class="topbar-organization"><i class="bi bi-buildings"></i> Planta industrial</div>
+    <div class="topbar-actions">
+        <span class="header-date"><i class="bi bi-calendar3"></i> {% now 'd/m/Y' %}</span>
+        <details class="account-menu"><summary><i class="bi bi-person-circle"></i> {{ request.user.username }} <i class="bi bi-chevron-down"></i></summary>
+            <div class="account-dropdown"><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>{{ request.user.email }}</small><div class="account-role">{{ rol }}</div><hr>
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="logout-button"><i class="bi bi-box-arrow-right"></i> Cerrar sesión</button></form></div>
+        </details>
+    </div>
+</header>
+<div class="app-shell">
+    <aside class="sidebar"><div class="sidebar-inner">
+        <div class="organization-selector"><small>Organización</small><strong><i class="bi bi-building"></i> Planta industrial</strong></div>
+                <div class="sidebar-section-title">Monitoreo</div>
+                <nav class="nav-stack" aria-label="Operación">
+                    <a href="{% url 'dashboard' %}" class="nav-link-meraki {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}><i class="bi bi-grid-1x2-fill"></i><span>Vista general</span></a>
+                    <a href="{% url 'ordenes' %}" class="nav-link-meraki {% if request.resolver_match.url_name == 'ordenes' or request.resolver_match.url_name == 'ver_intervencion' %}active{% endif %}" {% if request.resolver_match.url_name == 'ordenes' %}aria-current="page"{% endif %}><i class="bi bi-journal-richtext"></i><span>Órdenes</span></a>
+                    <a href="{% url 'equipos' %}" class="nav-link-meraki {% if request.resolver_match.url_name == 'equipos' %}active{% endif %}" {% if request.resolver_match.url_name == 'equipos' %}aria-current="page"{% endif %}><i class="bi bi-cpu"></i><span>Equipos</span></a>
+                    <a href="{% url 'inventario' %}" class="nav-link-meraki {% if request.resolver_match.url_name == 'inventario' %}active{% endif %}" {% if request.resolver_match.url_name == 'inventario' %}aria-current="page"{% endif %}><i class="bi bi-box-seam-fill"></i><span>Inventario</span></a>
+                    {% if rol == 'Administrador' or rol == 'Supervisor' %}
+                    <a href="{% url 'reportes' %}" class="nav-link-meraki {% if request.resolver_match.url_name == 'reportes' %}active{% endif %}" {% if request.resolver_match.url_name == 'reportes' %}aria-current="page"{% endif %}><i class="bi bi-bar-chart-line-fill"></i><span>Reportes y auditoría</span></a>
+                    {% endif %}
+                </nav>
+                {% if rol == 'Administrador' %}
+                <div class="sidebar-section-title">Gestión</div>
+                <nav class="nav-stack" aria-label="Gestión">
+                    <a href="{% url 'administracion' %}" class="nav-link-meraki {% if request.resolver_match.url_name == 'administracion' %}active{% endif %}" {% if request.resolver_match.url_name == 'administracion' %}aria-current="page"{% endif %}><i class="bi bi-shield-lock-fill"></i><span>Administración</span></a>
+                </nav>
+                {% endif %}
+
+    </div><div class="sidebar-footer"><i class="bi bi-shield-check"></i><div><strong>Sesión autenticada</strong><small>{{ rol }}</small></div></div></aside>
+    <main class="content-area"><div class="page-wrap">
+        <div class="breadcrumb-meraki"><a href="{% url 'dashboard' %}">Planta industrial</a><i class="bi bi-chevron-right"></i><span>{% block topbar_title %}Vista general{% endblock %}</span></div>
+                {% if messages %}
+                    <div class="mb-3">
+                        {% for message in messages %}
+                            <div class="alert alert-{% if message.level_tag == 'error' %}danger{% else %}{{ message.level_tag|default:'info' }}{% endif %} mb-2">
+                                <div class="d-flex align-items-start gap-2">
+                                    <i class="bi bi-info-circle-fill mt-1"></i>
+                                    <div>{{ message }}</div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% block content %}{% endblock %}
+    </div></main>
+</div>
+</body>
+</html>

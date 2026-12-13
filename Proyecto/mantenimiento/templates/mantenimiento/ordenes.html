@@ -1,0 +1,236 @@
+{% extends 'mantenimiento/base.html' %}
+{% block title %}Órdenes de mantenimiento | CMMS{% endblock %}
+{% block topbar_title %}Órdenes de mantenimiento{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2 class="page-title">Órdenes de mantenimiento</h2><p class="page-description">Consulta folios y registra operaciones según los permisos de tu cuenta.</p></div></div>
+{% if rol == 'Invitado' %}<div class="alert alert-info">Tu perfil de invitado no tiene acceso a los datos de este módulo.</div>{% else %}
+<section class="surface-card mb-4" id="panel-ordenes">
+    <div class="card-header-meraki">
+        <div>
+            <h3 class="card-title-meraki">Órdenes de mantenimiento</h3>
+            <p class="card-subtitle-meraki">Seguimiento de folios, equipos, responsables y estado actual.</p>
+        </div>
+        <span class="soft-pill"><i class="bi bi-list-ul"></i>{{ ordenes|length }} registros</span>
+    </div>
+    <div class="table-wrap">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Folio</th>
+                    <th>Equipo</th>
+                    <th>Área</th>
+                    <th>Técnico</th>
+                    <th>Estado</th>
+                    <th>Prioridad</th>
+                    <th>Apertura</th>
+                    <th>Intervención</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for orden in ordenes %}
+                <tr>
+                    <td>{{ orden.id_orden }}</td>
+                    <td class="fw-semibold">{{ orden.folio }}</td>
+                    <td>{{ orden.id_equipo.codigo }}</td>
+                    <td>{{ orden.id_equipo.id_area.nombre }}</td>
+                    <td>{{ orden.id_tecnico.nombre|default:'Sin asignar' }}</td>
+                    <td>
+                        {% if orden.estado == 'Cerrada' %}
+                            <span class="status-pill status-cerrada">{{ orden.estado }}</span>
+                        {% elif orden.estado == 'Asignada' %}
+                            <span class="status-pill status-asignada">{{ orden.estado }}</span>
+                        {% else %}
+                            <span class="status-pill status-abierta">{{ orden.estado }}</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="priority-pill priority-{{ orden.prioridad }}">{{ orden.prioridad }} — {% if orden.prioridad == 4 %}Crítica{% elif orden.prioridad == 3 %}Alta{% elif orden.prioridad == 2 %}Media{% else %}Baja{% endif %}</span></td>
+                    <td>{{ orden.apertura|date:'d/m/Y H:i' }}</td>
+                    <td>
+                        <a href="{% url 'ver_intervencion' orden.id_orden %}" class="btn btn-sm btn-meraki-outline">
+                            <i class="bi bi-eye"></i> Consultar
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9" class="empty-state">No hay órdenes disponibles para este usuario.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+<div class="grid-2 mb-4" id="operaciones-ordenes">
+    {% if rol == 'Administrador' or rol == 'Supervisor' %}
+    <section class="surface-card">
+        <div class="card-header-meraki">
+            <div>
+                <h3 class="card-title-meraki">Abrir orden</h3>
+                <p class="card-subtitle-meraki">Genera un folio nuevo para un equipo registrado.</p>
+            </div>
+            <span class="soft-pill"><i class="bi bi-plus-circle"></i>AbrirOrden</span>
+        </div>
+        <div class="card-body-meraki">
+            <form method="post" action="{% url 'abrir_orden' %}">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Equipo en planta</label>
+                    <select name="id_equipo" class="form-select" required>
+                        <option value="">Selecciona un equipo</option>
+                        {% for equipo in equipos %}
+                            <option value="{{ equipo.id_equipo }}">{{ equipo.codigo }} — {{ equipo.id_area.nombre }} ({{ equipo.estado }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Prioridad</label>
+                    <select name="prioridad" class="form-select" required>
+                        <option value="">Selecciona prioridad</option>
+                        <option value="1">1 - Baja</option>
+                        <option value="2">2 - Media</option>
+                        <option value="3">3 - Alta</option>
+                        <option value="4">4 - Crítica</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-meraki-primary w-100">
+                    <i class="bi bi-send-check me-1"></i>Generar orden
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <section class="surface-card">
+        <div class="card-header-meraki">
+            <div>
+                <h3 class="card-title-meraki">Asignar técnico</h3>
+                <p class="card-subtitle-meraki">Asigna una orden abierta a un técnico activo.</p>
+            </div>
+            <span class="soft-pill"><i class="bi bi-person-workspace"></i>AsignarTecnico</span>
+        </div>
+        <div class="card-body-meraki">
+            <form method="post" action="{% url 'asignar_tecnico' %}">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Orden pendiente</label>
+                    <select name="id_orden" class="form-select" required>
+                        <option value="">Selecciona una orden</option>
+                        {% for orden in ordenes %}
+                            {% if orden.estado == 'Abierta' %}
+                                <option value="{{ orden.id_orden }}">Folio {{ orden.folio }} — {{ orden.id_equipo.codigo }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Técnico activo</label>
+                    <select name="id_tecnico" class="form-select" required>
+                        <option value="">Selecciona un técnico</option>
+                        {% for tecnico in tecnicos %}
+                            <option value="{{ tecnico.id_tecnico }}">{{ tecnico.nombre }} — {{ tecnico.correo }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Confirmar/Ajustar prioridad</label>
+                    <select name="prioridad" class="form-select" required>
+                        <option value="1">1 - Baja</option>
+                        <option value="2">2 - Media</option>
+                        <option value="3">3 - Alta</option>
+                        <option value="4">4 - Crítica</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-meraki-dark w-100">
+                    <i class="bi bi-check2-square me-1"></i>Asignar técnico
+                </button>
+            </form>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if rol == 'Administrador' or rol == 'Tecnico' %}
+    <section class="surface-card grid-column-full">
+        <div class="card-header-meraki">
+            <div>
+                <h3 class="card-title-meraki">Cerrar orden con intervención</h3>
+                <p class="card-subtitle-meraki">Registra diagnóstico, nota técnica y consumo de repuestos.</p>
+            </div>
+            <span class="soft-pill"><i class="bi bi-file-lock2"></i>CerrarOrdenConIntervencion</span>
+        </div>
+        <div class="card-body-meraki">
+            <form method="post" action="{% url 'cerrar_orden' %}">
+                {% csrf_token %}
+                <div class="grid-2">
+                    <div>
+                        <label class="form-label">Orden asignada</label>
+                        <select name="id_orden" class="form-select" required>
+                            <option value="">Selecciona una orden</option>
+                            {% for orden in ordenes %}
+                                {% if orden.estado == 'Asignada' %}
+                                    <option value="{{ orden.id_orden }}">Folio {{ orden.folio }} — {{ orden.id_equipo.codigo }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Repuesto 1</label>
+                        <select name="id_repuesto" class="form-select">
+                            <option value="">Sin repuesto</option>
+                            {% for repuesto in repuestos %}
+                                <option value="{{ repuesto.id_repuesto }}">{{ repuesto.sku }} — Existencia {{ repuesto.existencia }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="grid-3 mt-3">
+                    <div>
+                        <label class="form-label">Cantidad usada 1</label>
+                        <input type="number" min="0" name="cantidad_usada" class="form-control" value="0">
+                    </div>
+                    <div>
+                        <label class="form-label">Repuesto 2</label>
+                        <select name="id_repuesto2" class="form-select">
+                            <option value="">Sin repuesto</option>
+                            {% for repuesto in repuestos %}
+                                <option value="{{ repuesto.id_repuesto }}">{{ repuesto.sku }} — Existencia {{ repuesto.existencia }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Cantidad usada 2</label>
+                        <input type="number" min="0" name="cantidad_usada2" class="form-control" value="0">
+                    </div>
+                </div>
+                <div class="grid-2 mt-3">
+                    <div>
+                        <label class="form-label">Repuesto 3</label>
+                        <select name="id_repuesto3" class="form-select">
+                            <option value="">Sin repuesto</option>
+                            {% for repuesto in repuestos %}
+                                <option value="{{ repuesto.id_repuesto }}">{{ repuesto.sku }} — Existencia {{ repuesto.existencia }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Cantidad usada 3</label>
+                        <input type="number" min="0" name="cantidad_usada3" class="form-control" value="0">
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <label class="form-label">Diagnóstico</label>
+                    <textarea name="diagnostico" rows="3" maxlength="500" class="form-control" placeholder="Describe la falla encontrada" required></textarea>
+                </div>
+                <div class="mt-3">
+                    <label class="form-label">Nota técnica</label>
+                    <textarea name="nota_tecnica" rows="3" maxlength="500" class="form-control" placeholder="Describe la acción correctiva realizada" required></textarea>
+                </div>
+                <div class="mt-3 d-flex justify-content-end">
+                    <button type="submit" class="btn btn-meraki-primary">
+                        <i class="bi bi-lock-fill me-1"></i>Cerrar orden y cifrar evidencia
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}
